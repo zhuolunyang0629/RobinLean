@@ -42,6 +42,66 @@ Where a Lean statement differs from the printed one, [`docs/ERRATA-AND-DEVIATION
 | Theorem 8.1 | `PaperFormalization.Section8.thm_variable_symmetric` | [`Frozen/Section8VariableSymmetric.lean`](PaperFormalization/Frozen/Section8VariableSymmetric.lean) | all 7 |
 | Theorem 8.2 (corrected, see errata) | `PaperFormalization.Section8.thm_variable_general` | [`Frozen/Section8VariableGeneral.lean`](PaperFormalization/Frozen/Section8VariableGeneral.lean) | all 7 |
 
+## How the results depend on each other
+
+An arrow points from a result to a numbered result that its printed proof uses. Arrows implied by others are omitted. The graph comes from an independently reviewed source-level dependency graph of the paper (341 nodes); it describes the printed proofs, not the Lean modules, whose proofs differ in places (see the proof-route section of `docs/ERRATA-AND-DEVIATIONS.md`). Results marked † (orange) use some of the external inputs; the others (green) use only the standard axioms.
+
+```mermaid
+flowchart TD
+  Theorem11["Theorem 1.1 †"]
+  Theorem12["Theorem 1.2 †"]
+  Theorem14["Theorem 1.4 †"]
+  Theorem15["Theorem 1.5 †"]
+  Lemma21["Lemma 2.1"]
+  Lemma22["Lemma 2.2"]
+  Lemma23["Lemma 2.3 †"]
+  Theorem31["Theorem 3.1 †"]
+  Lemma41["Lemma 4.1"]
+  Proposition51["Proposition 5.1 †"]
+  Lemma52["Lemma 5.2 †"]
+  Lemma53["Lemma 5.3"]
+  Lemma54["Lemma 5.4 †"]
+  Lemma55["Lemma 5.5 †"]
+  Lemma56["Lemma 5.6 †"]
+  Lemma61["Lemma 6.1"]
+  Proposition62["Proposition 6.2"]
+  Lemma71["Lemma 7.1"]
+  Lemma72["Lemma 7.2"]
+  Lemma73["Lemma 7.3"]
+  Theorem81["Theorem 8.1 †"]
+  Theorem82["Theorem 8.2 †"]
+  Theorem11 --> Lemma56
+  Theorem12 --> Lemma56
+  Theorem12 --> Lemma72
+  Theorem12 --> Lemma73
+  Theorem14 --> Lemma56
+  Theorem14 --> Proposition62
+  Theorem15 --> Lemma56
+  Lemma22 --> Lemma21
+  Lemma23 --> Lemma21
+  Proposition51 --> Lemma52
+  Proposition51 --> Lemma54
+  Proposition51 --> Lemma53
+  Lemma55 --> Lemma41
+  Lemma55 --> Proposition51
+  Lemma55 --> Lemma23
+  Lemma55 --> Theorem31
+  Lemma56 --> Lemma55
+  Proposition62 --> Lemma52
+  Proposition62 --> Lemma61
+  Proposition62 --> Lemma53
+  Lemma72 --> Lemma71
+  Lemma73 --> Lemma22
+  Theorem81 --> Lemma22
+  Theorem81 --> Theorem11
+  Theorem82 --> Lemma22
+  Theorem82 --> Theorem15
+  classDef cond fill:#fde4c8,stroke:#b35c00,color:#000;
+  classDef plain fill:#d8efd8,stroke:#2e7d32,color:#000;
+  class Theorem11,Theorem12,Theorem14,Theorem15,Lemma23,Theorem31,Proposition51,Lemma52,Lemma54,Lemma55,Lemma56,Theorem81,Theorem82 cond;
+  class Lemma21,Lemma22,Lemma41,Lemma53,Lemma61,Proposition62,Lemma71,Lemma72,Lemma73 plain;
+```
+
 ## The external inputs (trust boundary)
 
 Each external input is one `axiom` in its own module. It is a Lean transcription of the cited theorem, in some cases specialized (for example to the Laplacian or to zero lower-order terms), and was checked against the cited text. Only the provider proofs in `PaperFormalization/Providers/` import these modules.
