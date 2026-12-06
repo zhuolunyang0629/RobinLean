@@ -1,0 +1,148 @@
+module
+
+public import PaperFormalization.Frozen.H1Subspace
+public import PaperFormalization.Frozen.Section3SupNorm
+public import PaperFormalization.Frozen.Section3HolderNorm
+public import PaperFormalization.Frozen.Section3GapSet
+public import PaperFormalization.Frozen.Section3GraphGeometry
+public import PaperFormalization.Frozen.Section3LocalRobinSolution
+public import PaperFormalization.Frozen.Section4C2HolderNorm
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Measure.Hausdorff
+public import Mathlib.Topology.Order.LeftRightNhds
+public import PaperFormalization.Frozen.Section2RobinSolution
+public import PaperFormalization.Frozen.C11Boundary
+public import PaperFormalization.Frozen.Section3Graph
+public import Mathlib.Topology.Connected.Basic
+public import PaperFormalization.Frozen.Section5QuadraticGap
+public import PaperFormalization.Frozen.Section8RobinVariable
+public import PaperFormalization.Internal.Section8MainFinal
+public import PaperFormalization.Internal.Section5ReducedDecayOfInputs
+public import PaperFormalization.Internal.Section5HomogeneousDecayOfInputs
+public import PaperFormalization.Internal.Section5ZeroModeOfGT811
+public import PaperFormalization.Internal.Section5InhomogeneousRepOfGT822
+public import PaperFormalization.Internal.Section5ZeroBoundaryScaled
+import PaperFormalization.External.GT811Smooth
+import PaperFormalization.External.DYZ62Decay
+import PaperFormalization.External.GT822Holder
+import PaperFormalization.External.Dong27Laminate
+import PaperFormalization.External.GT836Variable
+import PaperFormalization.External.dongli_thm26_identity
+import PaperFormalization.External.evans_morrey
+
+/-!
+# Theorem 8.2: proof provider (conditional on the External inputs)
+
+Proof of the frozen theorem `PaperFormalization.Section8.thm_variable_general` from `Internal.section8_thm_variable_general_of_inputs` , whose six premises (Prop 5.1, Dong 2.7, GT 8.11, GT 8.36, Dong–Li Thm 2.6,
+Evans–Morrey) are discharged by the sub-term of the providers for Prop 5.1 (GT 8.11, DYZ 6.2, GT 8.22)
+and by the External inputs, as in the providers of Lemma 5.5 and Theorem 1.1. The type of the Internal
+theorem ends in `Internal.A52.thm_variable_general_statement`, whose body is byte-identical to the frozen statement.
+Only this module imports the External modules.
+-/
+
+set_option autoImplicit false
+
+public section
+
+open MeasureTheory Filter
+open scoped NNReal ENNReal ContDiff Topology
+open PaperFormalization.Section5 (section5_quadratic_gap)
+open PaperFormalization
+open PaperFormalization.Section8 (is_robin_variable_solution)
+
+namespace PaperFormalization.Providers
+
+theorem thm_variable_general_result :
+  ∀ (n : ℕ) (hn : 2 ≤ n) (hn₃ : 3 ≤ n)
+    (σ : ℝ≥0) (hσ : 0 < σ) (hσ_lt : σ < 1)
+    (μ R₀ k₀ c₁ : ℝ) (hμ : 0 < μ) (hR₀ : 0 < R₀) (hR₀_le : R₀ ≤ 1)
+    (hk₀ : 0 < k₀) (hc₁ : 0 < c₁)
+    (M : Fin 2 → ℝ) (hM : ∀ i, 0 ≤ M i)
+    (B : Fin 2 → TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n)))
+    (hB_bounded : ∀ i, Bornology.IsBounded (B i : Set (EuclideanSpace ℝ (Fin n))))
+    (hB_domain : ∀ i, IsConnected (B i : Set (EuclideanSpace ℝ (Fin n))))
+    (hB_c2σ : ∀ i, ∀ x ∈ frontier (B i : Set (EuclideanSpace ℝ (Fin n))),
+      ∃ r : ℝ, 0 < r ∧ ∃ Qx : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (EuclideanSpace ℝ (Fin (n - 1)) × ℝ),
+      ∃ q : Section4.section4C2Graph (n - 1) r,
+        q.val 0 = 0 ∧ Section4.section4C2HolderNorm σ q < ⊤ ∧
+        ∀ (y : EuclideanSpace ℝ (Fin (n - 1))) (z : ℝ), ‖y‖ < r → |z| < r →
+          (x + Qx.symm (WithLp.toLp 2 (y, z)) ∈ (B i : Set (EuclideanSpace ℝ (Fin n))) ↔ q.val y < z))
+    (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n)))
+    (hΩ_bounded : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin n))))
+    (hΩ_domain : IsConnected (Ω : Set (EuclideanSpace ℝ (Fin n))))
+    (hΩ_c11 : Geometry.has_c11_boundary Ω)
+    (hΩ_lipschitz : Geometry.has_lipschitz_boundary Ω),
+  ∀ (γ₀ : ℝ) (hγ₀ : 0 < γ₀) (g : Fin 2 → EuclideanSpace ℝ (Fin n) → ℝ)
+    (hg_lower : ∀ i, ∀ y ∈ frontier (B i : Set (EuclideanSpace ℝ (Fin n))), γ₀ ≤ g i y)
+    (hg_c11 : ∀ i, ∃ O : Set (EuclideanSpace ℝ (Fin n)), IsOpen O ∧
+      frontier (B i : Set (EuclideanSpace ℝ (Fin n))) ⊆ O ∧
+      ContDiffOn ℝ 1 (g i) O ∧ ∃ K : ℝ≥0, LipschitzOnWith K (fderiv ℝ (g i)) O),
+  let γbar : ℝ := 2 / ((g 0 0)⁻¹ + (g 1 0)⁻¹)
+  ∃ C : ℝ, 0 < C ∧
+  ∀ (Q : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (EuclideanSpace ℝ (Fin (n - 1)) × ℝ))
+    (h : Fin 2 → Section4.section4C2Graph (n - 1) R₀)
+    (c₂ : ℝ) (hc₂ : 0 < c₂)
+    (hgraphs : Section3.section3_graph_geometry R₀ c₁ c₂ (fun i => (h i).val))
+    (hnorms : ∀ i, Section4.section4C2HolderNorm σ (h i) = ENNReal.ofReal (M i))
+    (hquadratic : section5_quadratic_gap hR₀ μ hμ σ hσ hσ_lt h)
+    (hcontact : closure (B 0 : Set (EuclideanSpace ℝ (Fin n))) ∩ closure (B 1 : Set (EuclideanSpace ℝ (Fin n))) = {0})
+    (hfaces : ∀ i, Section3.section3Graph 0 Q 0 R₀ (fun i => (h i).val) i ⊆
+      frontier (B i : Set (EuclideanSpace ℝ (Fin n))))
+    (ε : ℝ) (hε : 0 < ε) (hε_small : ε < R₀ / 4)
+    (a : EuclideanSpace ℝ (Fin n)) (D : Fin 2 → TopologicalSpace.Opens (EuclideanSpace ℝ (Fin n)))
+    (hplacement : ∀ i, (D i : Set (EuclideanSpace ℝ (Fin n))) =
+      (fun x => a + x + (if i = 0 then ε / 2 else -ε / 2) •
+        Q.symm (WithLp.toLp 2 ((0 : EuclideanSpace ℝ (Fin (n - 1))), (1 : ℝ)))) '' (B i : Set (EuclideanSpace ℝ (Fin n))))
+    (hD_lipschitz : ∀ i, Geometry.has_lipschitz_boundary (D i))
+    (hD_inside : ∀ i, (D i : Set (EuclideanSpace ℝ (Fin n))) ⊆ Ω)
+    (hclearance : ∃ ρ : ℝ, 0 < ρ ∧ ∀ x ∈ (D 0 : Set (EuclideanSpace ℝ (Fin n))) ∪ D 1,
+      ∀ y ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin n))), ρ ≤ dist x y)
+    (hclearance_one : ∃ ρ : ℝ, 1 < ρ ∧ ∀ x ∈ (D 0 : Set (EuclideanSpace ℝ (Fin n))) ∪ D 1,
+      ∀ y ∈ frontier (Ω : Set (EuclideanSpace ℝ (Fin n))), ρ ≤ dist x y)
+    (hgap_value : ∀ x ∈ (D 0 : Set (EuclideanSpace ℝ (Fin n))), ∀ y ∈ (D 1 : Set (EuclideanSpace ℝ (Fin n))), ε ≤ dist x y),
+  let U : Set (EuclideanSpace ℝ (Fin n)) := (Ω : Set (EuclideanSpace ℝ (Fin n))) \ closure ((D 0 : Set (EuclideanSpace ℝ (Fin n))) ∪ D 1)
+  ∀ (hgap_chart : Section3.section3GapSet Set.univ a Q ε R₀ (fun i => (h i).val) 0 R₀ ⊆ U)
+    (k : Fin 2 → ℝ) (hk : ∀ i, 0 < k i) (hk_lower : ∀ i, k₀ ≤ k i)
+    (γ : Fin 2 → EuclideanSpace ℝ (Fin n) → ℝ)
+    (hγ_ref : ∀ i, ∀ x ∈ frontier (D i : Set (EuclideanSpace ℝ (Fin n))),
+      γ i x = g i (x - a - (if i = 0 then ε / 2 else -ε / 2) •
+        Q.symm (WithLp.toLp 2 ((0 : EuclideanSpace ℝ (Fin (n - 1))), (1 : ℝ)))))
+    (hγ : ∀ i, ∀ x ∈ frontier (D i : Set (EuclideanSpace ℝ (Fin n))), 0 < γ i x),
+  let SΩ := (Measure.euclideanHausdorffMeasure (n - 1) : Measure (EuclideanSpace ℝ (Fin n))).restrict
+    (frontier (Ω : Set (EuclideanSpace ℝ (Fin n))))
+  ∀ (φ : Lp ℝ 2 SΩ) (f : EuclideanSpace ℝ (Fin n) → ℝ)
+    (hf : f =ᵐ[SΩ] (φ : EuclideanSpace ℝ (Fin n) → ℝ))
+    (hf_c11 : ∃ O : Set (EuclideanSpace ℝ (Fin n)), IsOpen O ∧ frontier (Ω : Set (EuclideanSpace ℝ (Fin n))) ⊆ O ∧
+      ContDiffOn ℝ 1 f O ∧ ∃ K : ℝ≥0, LipschitzOnWith K (fderiv ℝ f) O)
+    (u : ↥(Sobolev.piecewise_h1_subspace Ω (D 0) (D 1))),
+  is_robin_variable_solution n hn Ω D hΩ_bounded hΩ_lipschitz hD_lipschitz
+    hD_inside hclearance ⟨ε, hε, hgap_value⟩ γ hγ k hk φ u →
+  ∃ v : EuclideanSpace ℝ (Fin n) → ℝ,
+    ContDiffOn ℝ 1 v U ∧
+    v =ᵐ[volume.restrict U] (u.val.fst.fst : EuclideanSpace ℝ (Fin n) → ℝ) ∧
+    ∀ x ∈ Section3.section3GapSet U a Q ε R₀ (fun i => (h i).val) 0 (R₀ / 2),
+      let q := ε + ‖(Q (x - a)).fst‖ ^ 2
+      let Aφ := Section3.section3SupNorm (frontier (Ω : Set (EuclideanSpace ℝ (Fin n)))) f
+      let α₀ := (-((n : ℝ) - 1) + Real.sqrt (((n : ℝ) - 1) ^ 2 + 8 / (μ * γbar))) / 2
+      (γbar < 2 / ((n : ℝ) * μ) →
+        ENNReal.ofReal ‖fderiv ℝ v x‖ ≤ ENNReal.ofReal C * Aφ) ∧
+      (γbar = 2 / ((n : ℝ) * μ) → ENNReal.ofReal ‖fderiv ℝ v x‖ ≤
+        ENNReal.ofReal (C * |Real.log q|) * Aφ) ∧
+      (2 / ((n : ℝ) * μ) < γbar → ENNReal.ofReal ‖fderiv ℝ v x‖ ≤
+        ENNReal.ofReal (C * q ^ ((α₀ - 1) / 2)) * Aφ) :=
+  Internal.section8_thm_variable_general_of_inputs
+    (Internal.section5_reduced_decay_of_inputs
+      (Internal.section5_homogeneous_decay_of_inputs External.GT811Smooth External.DYZ62Decay)
+      (Internal.section5_zero_mode_decay_of_gt811 External.GT811Smooth)
+      (Internal.section5_inhomogeneous_continuous_representative_of_gt822 External.GT822Holder)
+      Internal.section5_zero_boundary_scaled_bound)
+    External.Dong27Laminate
+    External.GT811Smooth
+    External.GT836Variable
+    External.dongli_thm26_identity
+    External.evans_morrey
+
+end PaperFormalization.Providers
+
+end
