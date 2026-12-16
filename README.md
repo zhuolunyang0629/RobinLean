@@ -8,6 +8,8 @@ all 22 numbered results of
 > Hongjie Dong, Zhuolun Yang, Hanye Zhu, *The conductivity problem with imperfect bonding interfaces and finite internal
 > conductivities*, [arXiv:2610.05708v1](https://arxiv.org/abs/2610.05708v1).
 
+A revised version of the paper (arXiv:2610.05708v2, to be posted) corrects Errata 1–4 recorded here, strengthens Theorem 8.2 (superseding Erratum 5), and fills several gaps in the printed proofs. The formalization still follows v1; see the paragraph "Revised version of the paper" in [docs/ERRATA-AND-DEVIATIONS.md](docs/ERRATA-AND-DEVIATIONS.md) for what changes.
+
 Every result is proved in Lean:
 
 - **9 results** use only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
